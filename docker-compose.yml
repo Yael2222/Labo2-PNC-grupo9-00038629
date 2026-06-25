@@ -1,0 +1,44 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: labo2_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: labo2_db
+      POSTGRES_USER: labo2_user
+      POSTGRES_PASSWORD: labo2_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labo2_user -d labo2_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./labo-CRUD2-00038623   
+    container_name: labo2_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    environment:
+      SERVER_PORT: 4000
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/labo2_db
+      SPRING_DATASOURCE_USERNAME: labo2_user
+      SPRING_DATASOURCE_PASSWORD: labo2_pass
+      SPRING_DATASOURCE_DRIVER_ClASS_NAME: org.postgresql.Driver
+
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+
+volumes:
+  postgres_data:
